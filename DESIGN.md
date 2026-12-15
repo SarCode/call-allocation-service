@@ -1,9 +1,32 @@
 # Design note
 
-**Allocation.** I pick the node with the most free slots in the requested region. If two nodes tie, I pick the one that registered first. This can favor larger nodes, which is fine for this exercise. A new call gets a `503` if every node in the region is full or the region has no nodes.
+**Allocation.** I pick the node with the most free slots in the requested region. The first node registered wins a tie. This can favor larger nodes. A new call gets a `503` if the region has no free slots.
 
-**Affinity.** A map stores each active call's node. A retry with the same call ID returns that node even if the requested region changes or the node is now full. Ending the call removes the mapping and releases one slot. Retrying termination is harmless.
+**Affinity.** I assume active call IDs are unique across regions. A retry returns the same node, even if the requested region changes. Ending the call frees the slot. Repeating the delete is safe.
 
-**Capacity.** The node reports how many calls it’s running, and the service tracks the calls it has assigned. Some calls are in both counts, so I use the higher count when a report comes in. Allocations and terminations adjust the estimate between reports. Reports contain counts only, so a delayed report can make the estimate inaccurate when the node also handles other calls.
+**Capacity.** Each node reports all its running calls. Some are already tracked by the service, so I take the higher count when a report arrives. Allocating or ending a call adjusts that estimate between reports.
 
-**Running the service.** In Node.js, I check capacity and reserve the slot in one synchronous step. There’s no `await` between those two operations. State lives in memory and is lost when the process restarts. A node that stops reporting remains registered and can still receive calls. Kubernetes uses a single replica with a `Recreate` rollout, an HTTP readiness check, and a ClusterIP Service.
+**State.** One Node.js process checks capacity and reserves the slot in one synchronous step. Kubernetes runs one replica with a `Recreate` rollout. A restart clears the in-memory state.
+
+## Call allocation flow
+
+```mermaid
+flowchart TD
+    A["POST /calls"] --> B{"Valid call ID and region?"}
+    B -->|No| C["Return 400"]
+    B -->|Yes| D{"Existing assignment?"}
+    D -->|Yes| E["Return 200 with saved node ID"]
+    D -->|No| F["Find the node with the most free slots in the region"]
+    F --> G{"Slot available?"}
+    G -->|No| H["Return 503"]
+    G -->|Yes| I["Reserve one slot and save the assignment"]
+    I --> J["Return 200 with selected node ID"]
+```
+
+## What I’d do next
+
+I’d stop giving new calls to nodes that miss their reports. I’d also test what happens when a report arrives after a slot is reserved but before the call starts.
+
+## Tools
+
+ChatGPT helped draft the code. A local HTTP smoke test covered allocation, retries, and slot release.
