@@ -1,12 +1,16 @@
 # Design note
 
-**Allocation.** I pick the node with the most free slots in the requested region. The first node registered wins a tie. This can favor larger nodes. A new call gets a `503` if the region has no free slots.
+**Allocation.** 
+Pick the node with the most free slots in the requested region. The first node registered wins a tie. This can favor larger nodes. A new call gets a `503` if the region has no free slots.
 
-**Affinity.** I assume active call IDs are unique across regions. A retry returns the same node, even if the requested region changes. Ending the call frees the slot. Repeating the delete is safe.
+**Affinity.** 
+Assume active call IDs are unique across regions. A retry returns the same node, even if the requested region changes. Ending the call frees the slot. Repeating the delete is safe.
 
-**Capacity.** Each node reports all its running calls. Some are already tracked by the service, so I take the higher count when a report arrives. Allocating or ending a call adjusts that estimate between reports.
+**Capacity.** 
+Each node reports all its running calls. Some are already tracked by the service, so I take the higher count when a report arrives. Allocating or ending a call adjusts that estimate between reports.
 
-**State.** One Node.js process checks capacity and reserves the slot in one synchronous step. Kubernetes runs one replica with a `Recreate` rollout. A restart clears the in-memory state.
+**State.** 
+One Node.js process checks capacity and reserves the slot in one synchronous step. Kubernetes runs one replica with a `Recreate` rollout. A restart clears the in-memory state.
 
 ## Call allocation flow
 
