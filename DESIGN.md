@@ -43,4 +43,5 @@ The local run passed 33 HTTP and restart checks, including 12 requests competing
 ## Tools
 
 Primary JS Helper: Codex, it is not my forte so had to leverage it
+
 For the rest of actual design and k8s components were built on my own
