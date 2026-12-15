@@ -2,15 +2,14 @@
 
 **Allocation.**
 
-Pick the node with the most free slots in the requested region. A scan is simple to follow, and the first node registered wins a tie. This can favor larger nodes. A new call gets a `503` if the region has no free slots.
+Pick the node with the maximum number of free slots in the requested region. You just need to make one pass through the list, and the first node you see wins ties. This can help larger nodes. return 503 if region has no free slots
 
 **Affinity.**
-
-Assume active call IDs are unique across regions. A retry returns the same node and reuses the reservation, even if the requested region changes. Ending the call frees the slot. A repeated delete still returns `204`.
+Assuming the call ID active is unique across regions. If a retry requests a different region, it retains its reservation and gets the same node. Hang up to free up the slot. 204 still on repeat delete returns.
 
 **Capacity.**
 
-Each node reports all its running calls. Some are already tracked by the service, so I take the higher count when a report arrives. Repeated reports update the same node entry. Allocating or ending a call adjusts the estimate between reports.
+It reports how many calls a node is running. There is a report that updates the entry of that node id. The service already counts some of those calls, so I just take the higher of the two counts. Allocation adds one to the estimate between reports and ending a call decreases the estimate by one.
 
 **State.**
 
@@ -33,9 +32,9 @@ flowchart TD
 
 ## What I’d do next
 
-In a local test, a node had three slots and two calls started outside the service. The service reserved the third slot. When the node repeated its count of two before that call started, the service accepted a fourth.
+In a local test a three slot node was already running two calls initiated outside this service. Again, the node reported two running calls before the new call started after the service reserved the last slot. That made the slot look free, so the service took a fourth call.
 
-I’d have node reports identify which reservations have started, so the service can count pending reservations separately. I’d also stop assigning new calls to nodes that miss their reports.
+I would ask nodes to report IDs of reservations they started. That way the service can keep a separate count of pending reservations. I would also stop forwarding new calls to nodes that miss their reports.
 
 ## Verification and tools
 
