@@ -39,3 +39,8 @@ I would ask nodes to report IDs of reservations they started. That way the servi
 ## Verification and tools
 
 The local run passed 33 HTTP and restart checks, including 12 requests competing for one slot. The Kubernetes manifests were checked offline. ChatGPT helped draft the code.
+
+## Tools
+
+Primary JS Helper: Codex, it is not my forte so had to leverage it
+For the rest of actual design and k8s components were built on my own
