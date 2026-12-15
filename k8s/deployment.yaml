@@ -1,0 +1,28 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: call-allocation-service
+  namespace: call-allocation
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: call-allocation-service
+  template:
+    metadata:
+      labels:
+        app: call-allocation-service
+    spec:
+      containers:
+        - name: call-allocation-service
+          image: call-allocation-service:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
